@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { indexer } from "envio";
 import type {
-  PolBadges_TransferSingle,
   Datadisks_Transfer,
   Handbooks_Transfer,
   BaseBadges_TransferSingle,
@@ -10,6 +9,12 @@ import type {
 // envio v3 loads handlers as ES modules, where a bare JSON import fails.
 const kudosBadges: Record<string, number[]> = JSON.parse(
   readFileSync(new URL('./badges.json', import.meta.url), 'utf8')
+);
+// Polygon badges are no longer minted, so Polygon is not indexed any more.
+// This is every PolBadges TransferSingle (to -> ids, in chain order), exported
+// once indexed supply matched on-chain totalSupply for every badge id.
+const polBadges: Record<string, number[]> = JSON.parse(
+  readFileSync(new URL('./polBadges.json', import.meta.url), 'utf8')
 );
 
 const datadisksAddresses = [
@@ -119,21 +124,15 @@ async function importKudosBadges(context: any) {
   console.log('Kudos badges import completed');
 }
 
-indexer.onEvent({ contract: "PolBadges", event: "TransferSingle" }, async ({ event, context }) => {
-  const entity: PolBadges_TransferSingle = {
-    id: `${event.chainId}_${event.block.number}_${event.logIndex}`,
-    operator: event.params.operator,
-    from: event.params.from,
-    to: event.params.to,
-    event_id: event.params.id,
-    value: event.params.value,
-  };
-
-  context.PolBadges_TransferSingle.set(entity);
-
-  // await updateOwnerAssets(context, event.params.from, 'polBadges', event.params.id, false);
-  await updateOwnerAssets(context, event.params.to, 'polBadges', event.params.id, true);
-});
+async function importPolBadges(context: any) {
+  console.log('Importing Polygon badges snapshot...');
+  for (const [address, badges] of Object.entries(polBadges)) {
+    for (const badgeId of badges) {
+      await updateOwnerAssets(context, address, 'polBadges', BigInt(badgeId), true);
+    }
+  }
+  console.log('Polygon badges import completed');
+}
 
 indexer.onEvent({ contract: "BaseBadges", event: "TransferSingle" }, async ({ event, context }) => {
   const entity: BaseBadges_TransferSingle = {
@@ -166,8 +165,9 @@ const handleDatadisksTransfer = async ({ event, context }: { event: any; context
   
   // HACK: simulate init event
   if (event.block.number === 107093157) {
-    console.log('first datadisk transfer -> import kudos badges');
+    console.log('first datadisk transfer -> import kudos + Polygon badges');
     await importKudosBadges(context);
+    await importPolBadges(context);
   }
 
   const contractIndex = getContractIndex(event.srcAddress, datadisksAddresses);
