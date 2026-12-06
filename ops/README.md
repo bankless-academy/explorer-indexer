@@ -21,4 +21,4 @@ Day to day:
 
 Never run `pnpm dev` on the server: it would start a second indexer on the same database. Never run `envio stop`: it deletes the database.
 
-Postgres (5433) and Hasura (8080) are bound to 127.0.0.1 in `generated/docker-compose.yaml`; nginx serves Hasura publicly.
+Postgres (5433) and Hasura (8080) are bound to 127.0.0.1 in `generated/docker-compose.yaml`; nginx serves Hasura publicly. `generated/.env` must be a symlink to `../.env` (`ln -sfn ../.env generated/.env`): without it, `docker compose up` falls back to the compose file's default Hasura admin secret, on a publicly served Hasura.

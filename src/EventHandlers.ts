@@ -61,8 +61,20 @@ async function updateOwnerAssets(
   }
   const addressLower = address.toLowerCase();
 
-  let ownerAssets = await context.OwnerAssets.get(addressLower);
-  
+  const existing = await context.OwnerAssets.get(addressLower);
+
+  // Work on a copy: envio v3 can run a handler more than once per event, and
+  // mutating the loaded entity in place carried pushes over (duplicate ids).
+  let ownerAssets = existing && {
+    ...existing,
+    badges: [...existing.badges],
+    polBadges: [...existing.polBadges],
+    baseBadges: [...existing.baseBadges],
+    kudosBadges: [...existing.kudosBadges],
+    datadisks: [...existing.datadisks],
+    handbooks: [...existing.handbooks],
+  };
+
   if (!ownerAssets) {
     ownerAssets = {
       id: addressLower,
