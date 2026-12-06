@@ -3,11 +3,11 @@ name: explorer-indexer
 chains:
 - id: 10
   start_block: 0
-  # Free HyperSync plan is 15 req/min. Once caught up, fetch every 150 blocks
-  # (~5 min): datadisks/handbooks are rare.
-  block_throttle: 150
-  # Used only if HyperSync realtime stalls (Nov 2026: 17 days with no fallback).
+  # HyperSync (free plan, 15 req/min) does history; it polls the head every
+  # 400 ms, which the free plan cannot sustain. A free RPC follows the head.
   rpc:
+  - url: https://optimism-rpc.publicnode.com
+    for: realtime
   - url: https://mainnet.optimism.io
     for: fallback
   contracts:
@@ -34,10 +34,11 @@ chains:
     - event: Transfer(address indexed from, address indexed to, uint256 indexed tokenId)
 - id: 8453
   start_block: 21183500
-  # No block_throttle: envio polls the chain height ~1/s regardless, and that
-  # alone exceeds the free plan's 15 req/min, so Base syncs in ~1 min bursts.
-  # Fine because the app trusts the mint receipt, not the indexer.
+  # Same as Optimism: HyperSync for history, free RPC for the head.
   rpc:
+  - url: https://base-rpc.publicnode.com
+    for: realtime
+    polling_interval: 2000  # Base block time
   - url: https://mainnet.base.org
     for: fallback
   contracts:

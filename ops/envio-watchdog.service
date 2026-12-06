@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart envio-indexer if Base indexing is stuck
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/envio-watchdog.sh
