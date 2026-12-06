@@ -1,14 +1,16 @@
-import {
-  PolBadges,
+import { readFileSync } from 'node:fs';
+import { indexer } from "envio";
+import type {
   PolBadges_TransferSingle,
-  Datadisks,
   Datadisks_Transfer,
-  Handbooks,
   Handbooks_Transfer,
-  BaseBadges,
   BaseBadges_TransferSingle,
-} from "generated";
-import kudosBadges from './badges.json';
+} from "envio";
+
+// envio v3 loads handlers as ES modules, where a bare JSON import fails.
+const kudosBadges: Record<string, number[]> = JSON.parse(
+  readFileSync(new URL('./badges.json', import.meta.url), 'utf8')
+);
 
 const datadisksAddresses = [
   '0x5ce61b80931Ea67565f0532965DDe5be2d41331d',
@@ -117,7 +119,7 @@ async function importKudosBadges(context: any) {
   console.log('Kudos badges import completed');
 }
 
-PolBadges.TransferSingle.handler(async ({ event, context }) => {
+indexer.onEvent({ contract: "PolBadges", event: "TransferSingle" }, async ({ event, context }) => {
   const entity: PolBadges_TransferSingle = {
     id: `${event.chainId}_${event.block.number}_${event.logIndex}`,
     operator: event.params.operator,
@@ -133,7 +135,7 @@ PolBadges.TransferSingle.handler(async ({ event, context }) => {
   await updateOwnerAssets(context, event.params.to, 'polBadges', event.params.id, true);
 });
 
-BaseBadges.TransferSingle.handler(async ({ event, context }) => {
+indexer.onEvent({ contract: "BaseBadges", event: "TransferSingle" }, async ({ event, context }) => {
   const entity: BaseBadges_TransferSingle = {
     id: `${event.chainId}_${event.block.number}_${event.logIndex}`,
     operator: event.params.operator,
@@ -248,5 +250,5 @@ const handleHandbooksTransfer = async ({ event, context }: { event: any; context
   // console.log('=== HANDBOOKS handleTransfer DEBUG END ===');
 };
 
-Datadisks.Transfer.handler(handleDatadisksTransfer);
-Handbooks.Transfer.handler(handleHandbooksTransfer);
+indexer.onEvent({ contract: "Datadisks", event: "Transfer" }, handleDatadisksTransfer);
+indexer.onEvent({ contract: "Handbooks", event: "Transfer" }, handleHandbooksTransfer);
