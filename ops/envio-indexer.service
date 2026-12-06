@@ -1,17 +1,21 @@
 [Unit]
-Description=Bankless Academy explorer indexer (envio start)
+Description=Bankless Academy explorer indexer (envio start, live view in tmux)
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
+# Runs inside its own tmux server (-L envio) so the envio progress view stays
+# viewable: `tmux -L envio attach` (detach with Ctrl-b d). When envio exits,
+# the session and server exit, and systemd restarts it.
+Type=forking
 WorkingDirectory=/root/explorer-indexer
 EnvironmentFile=/root/explorer-indexer/.env
-Environment=ENVIO_TUI=false
-ExecStart=/bin/bash -c "source /root/.nvm/nvm.sh && exec npx envio start"
+ExecStart=/usr/bin/tmux -L envio new-session -d -s envio -x 200 -y 40 "bash -c 'source /root/.nvm/nvm.sh && exec npx envio start'"
+ExecStop=/usr/bin/tmux -L envio send-keys -t envio C-c
+ExecStopPost=-/usr/bin/tmux -L envio kill-server
 Restart=always
 RestartSec=15
-KillSignal=SIGINT
 TimeoutStopSec=30
 
 [Install]
