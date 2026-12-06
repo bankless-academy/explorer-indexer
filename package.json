@@ -22,7 +22,7 @@
     "typescript": "5.2.2"
   },
   "dependencies": {
-    "envio": "2.32.6"
+    "envio": "3.17.1"
   },
   "optionalDependencies": {
     "generated": "./generated"
