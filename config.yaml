@@ -3,13 +3,16 @@ name: explorer-indexer
 chains:
 - id: 10
   start_block: 0
-  # HyperSync (free plan, 15 req/min) does history; it polls the head every
-  # 400 ms, which the free plan cannot sustain. A free RPC follows the head.
+  # No HyperSync: free tokens expire after 14 days (Dec 2026). History comes
+  # from the official RPC (archive, 10k-block getLogs), the head from publicnode
+  # (no archive, so it cannot do history).
   rpc:
+  - url: https://mainnet.optimism.io
+    for: sync
+    initial_block_interval: 10000
+    interval_ceiling: 10000
   - url: https://optimism-rpc.publicnode.com
     for: realtime
-  - url: https://mainnet.optimism.io
-    for: fallback
   contracts:
   - name: Datadisks
     address:
@@ -34,12 +37,20 @@ chains:
     - event: Transfer(address indexed from, address indexed to, uint256 indexed tokenId)
 - id: 8453
   start_block: 21183500
-  # Same as Optimism: HyperSync for history, free RPC for the head.
+  # History from Tenderly's public gateway: the only tokenless Base RPC found
+  # that serves old logs (1k-block getLogs cap). mainnet.base.org rate-limits
+  # getLogs. publicnode follows the head. Alchemy free (10-block getLogs) is
+  # the fallback, which also bridges Tenderly's rate limits during catch-up;
+  # skipped when ALCHEMY_BASE_RPC_URL is unset.
   rpc:
+  - url: https://gateway.tenderly.co/public/base
+    for: sync
+    initial_block_interval: 1000
+    interval_ceiling: 1000
   - url: https://base-rpc.publicnode.com
     for: realtime
     polling_interval: 2000  # Base block time
-  - url: https://mainnet.base.org
+  - url: ${ALCHEMY_BASE_RPC_URL:-}
     for: fallback
   contracts:
   - name: BaseBadges
